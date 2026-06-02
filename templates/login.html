@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="auth-box">
+    <h2>Login to Sig.Verify</h2>
+    <p class="subtitle">Access your signature dashboard.</p>
+    <form action="{{ url_for('login') }}" method="POST" class="auth-form mt-2">
+        <div class="form-group">
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username" required placeholder="Enter your username">
+        </div>
+        <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" required placeholder="Enter your password">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block mt-2">Login</button>
+    </form>
+    <p class="mt-2 text-center">Don't have an account? <a href="{{ url_for('register') }}">Register here</a></p>
+</div>
+{% endblock %}

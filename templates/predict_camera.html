@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="auth-box" style="max-width: 600px;">
+    <h2 class="text-center" style="margin-bottom: 5px;">Capture Signature via Camera</h2>
+    <p class="text-center text-muted" style="margin-bottom: 20px;">Position the signature clearly in front of the camera and click Capture.</p>
+    
+    <div class="video-container" style="position: relative; background: #000; border-radius: var(--border-radius); overflow: hidden; margin-bottom: 15px;">
+        <video id="video" width="100%" height="auto" autoplay playsinline style="display: block;"></video>
+        <canvas id="capture-canvas" width="640" height="480" style="display: none;"></canvas>
+    </div>
+
+    <div style="display: flex; gap: 10px; justify-content: center; margin-bottom: 15px;">
+        <button type="button" class="btn btn-outline" id="startBtn">Start Camera</button>
+        <button type="button" class="btn btn-primary" id="captureBtn" disabled>Capture Frame</button>
+    </div>
+
+    <form method="POST" action="{{ url_for('predict_camera') }}" id="predictForm" style="display: none;">
+        <div class="mt-4" style="text-align: center;">
+            <h4 style="margin-bottom: 10px;">Captured Preview:</h4>
+            <div style="border: 2px dashed var(--border-color); border-radius: var(--border-radius); padding: 10px; display: inline-block; background: white;">
+                <img id="capture-preview" src="" alt="Captured Signature" style="max-width: 100%; display: block;">
+            </div>
+            <input type="hidden" name="camera_image" id="camera_image">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block mt-4" id="predictBtn">Verify Captured Signature</button>
+    </form>
+    
+    {% if result %}
+    <div class="result-box mt-4 {% if result.genuine %}genuine{% else %}forged{% endif %}">
+        <h3 class="result-title">{{ result.status }}</h3>
+    </div>
+    {% endif %}
+
+    {% if image_data %}
+    <div class="mt-4" style="text-align: center;">
+        <h4 style="margin-bottom: 10px;">Submitted Image:</h4>
+        <img src="{{ image_data }}" alt="Camera Capture" style="max-width: 100%; border: 1px solid var(--border-color); border-radius: var(--border-radius); background: white;">
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('capture-canvas');
+    const startBtn = document.getElementById('startBtn');
+    const captureBtn = document.getElementById('captureBtn');
+    const predictForm = document.getElementById('predictForm');
+    const capturePreview = document.getElementById('capture-preview');
+    const cameraImageInput = document.getElementById('camera_image');
+
+    let stream = null;
+
+    async function startCamera() {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ 
+                video: { 
+                    facingMode: "environment",
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 }
+                } 
+            });
+            video.srcObject = stream;
+            startBtn.textContent = 'Camera Active';
+            startBtn.disabled = true;
+            captureBtn.disabled = false;
+        } catch (err) {
+            console.error("Error accessing camera: ", err);
+            alert("Could not access camera. Please ensure permissions are granted.");
+        }
+    }
+
+    function captureFrame() {
+        const context = canvas.getContext('2d');
+        // Set canvas dimensions to match video aspect ratio
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        
+        // Draw the current frame
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        
+        // Convert to dataURL
+        const dataURL = canvas.toDataURL('image/png');
+        
+        // Update UI
+        capturePreview.src = dataURL;
+        cameraImageInput.value = dataURL;
+        predictForm.style.display = 'block';
+        
+        // Optional: Scroll to preview
+        predictForm.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    startBtn.addEventListener('click', startCamera);
+    captureBtn.addEventListener('click', captureFrame);
+
+    // Stop camera on page leave
+    window.addEventListener('beforeunload', () => {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+        }
+    });
+</script>
+{% endblock %}

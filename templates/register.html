@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="auth-box">
+    <h2>Create an Account</h2>
+    <p class="subtitle">Join SigVerify today.</p>
+    <form action="{{ url_for('register') }}" method="POST" class="auth-form mt-2">
+        <div class="form-group">
+            <label for="username">Choose a Username</label>
+            <input type="text" id="username" name="username" required placeholder="Desired username">
+        </div>
+        <div class="form-group">
+            <label for="password">Choose a Password</label>
+            <input type="password" id="password" name="password" required placeholder="Strong password">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block mt-2">Register</button>
+    </form>
+    <p class="mt-2 text-center">Already have an account? <a href="{{ url_for('login') }}">Login here</a></p>
+</div>
+{% endblock %}

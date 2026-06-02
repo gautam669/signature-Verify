@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="header-section text-center mt-2">
+    <h2>Welcome, {{ username }}</h2>
+    <p>Upload 8-10 reference signatures (Minimum 5 required)</p>
+</div>
+
+<div class="dashboard-grid mt-4">
+    <div class="card upload-card">
+        <h3>Upload Reference Signatures</h3>
+        <form action="{{ url_for('dashboard') }}" method="POST" enctype="multipart/form-data" class="upload-form" id="refUploadForm">
+            <div class="drop-zone" id="drop-zone">
+                <span class="drop-zone__prompt">Drag & Drop images here or click to browse</span>
+                <input type="file" name="reference_images" class="drop-zone__input" multiple accept=".png, .jpg, .jpeg" id="refImagesInput" required>
+            </div>
+            
+            <div class="preview-area mt-2" id="previewArea"></div>
+            
+            <button type="submit" class="btn btn-primary btn-block mt-2" id="uploadBtn">Upload Selected Images</button>
+        </form>
+    </div>
+
+    <div class="card gallery-card">
+        <h3>Your Reference Signatures <span class="badge">{{ ref_count }}</span></h3>
+        {% if ref_images %}
+            <div class="image-gallery">
+                {% for img in ref_images %}
+                    <div class="gallery-item">
+                        <span class="img-name">{{ img }}</span>
+                        <!-- In a real app we'd serve these via a special route, but for simplicity we rely on stats -->
+                        <div class="check-icon">✅</div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-muted mt-2">No reference signatures uploaded yet. Please upload at least 5.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="auth-box" style="max-width: 600px;">
+    <h2 class="text-center" style="margin-bottom: 5px;">Draw Signature</h2>
+    <p class="text-center text-muted" style="margin-bottom: 20px;">Use your mouse or touch device to sign below.</p>
+    
+    <form method="POST" action="{{ url_for('predict_drawn') }}" id="predictForm">
+        <div style="background-color: white; border: 2px dashed var(--border-color); border-radius: var(--border-radius); padding: 10px; margin-bottom: 15px; position: relative;">
+            <canvas id="signature-pad" width="500" height="200" style="width: 100%; touch-action: none; background: #fff; cursor: crosshair; display: block;"></canvas>
+            <input type="hidden" name="signature_image" id="signature_image">
+        </div>
+        <div style="display: flex; gap: 10px; justify-content: space-between;">
+            <button type="button" class="btn btn-outline" id="clearBtn" style="flex: 1;">Clear</button>
+            <button type="submit" class="btn btn-primary" id="saveBtn" style="flex: 1;">Save & Predict</button>
+        </div>
+        <div style="display: flex; gap: 10px; margin-top: 10px;">
+            <button type="button" class="btn btn-outline" id="view3dBtn" style="flex: 1; border-color: #6366f1; color: #6366f1;">View 3D Signature</button>
+            <button type="button" class="btn btn-outline" id="enterVRBtn" style="flex: 1; border-color: #ec4899; color: #ec4899;">Enter VR Mode</button>
+        </div>
+    </form>
+
+    <!-- NEW SIGNATURE VISUALIZATION SECTION STARTS HERE -->
+    <div class="card mt-4" style="background-color: var(--card-bg); border-radius: var(--border-radius); box-shadow: var(--shadow); padding: 25px;">
+        <h3 style="margin-bottom: 20px; color: var(--text-dark); text-align: center; font-size: 1.4rem;">3D VR Interactive Signature Visualization</h3>
+        
+        <div style="margin-bottom: 20px; text-align: center;">
+            <button type="button" class="btn btn-primary" id="generate3DPlotBtn" style="padding: 10px 25px; font-weight: 600; background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%); border: none;">
+                ✨ Generate 3D Visualization
+            </button>
+        </div>
+
+        <div id="plotly-3d-container" style="display: none; background: #ffffff; border: 1px solid var(--border-color); border-radius: 12px; padding: 10px; box-shadow: inset 0 2px 10px rgba(0,0,0,0.05); overflow: hidden;">
+            <div id="plotly-3d-div" style="width: 100%; height: 500px;"></div>
+        </div>
+    </div>
+    <!-- NEW SIGNATURE VISUALIZATION SECTION ENDS HERE -->
+
+    
+    <!-- 3D View Container -->
+    <div id="3d-view" style="width: 100%; height: 350px; margin-top: 20px; border-radius: var(--border-radius); background: #111; display: none; overflow: hidden; border: 1px solid var(--border-color);"></div>
+    
+    <!-- VR View Container -->
+    <div id="vr-container" style="width: 100%; height: 400px; margin-top: 20px; display: none; border-radius: var(--border-radius); overflow: hidden; position: relative;">
+        <a-scene id="vr-view" embedded style="height: 400px; width: 100%;">
+            <a-sky color="#050505"></a-sky>
+            <a-entity id="vr-signature-root" position="0 1.5 -3"></a-entity>
+            <a-entity camera look-controls wasd-controls position="0 1.6 0"></a-entity>
+            <a-light type="ambient" color="#fff"></a-light>
+            <a-light type="point" intensity="1" position="2 4 4"></a-light>
+        </a-scene>
+        <button id="exitVRBtn" style="position: absolute; top: 10px; right: 10px; z-index: 999; padding: 5px 10px; background: rgba(0,0,0,0.5); color: white; border: none; border-radius: 5px; cursor: pointer;">Exit VR View</button>
+    </div>
+    
+    {% if result %}
+    <div class="result-box mt-4 {% if result.genuine %}genuine{% else %}forged{% endif %}">
+        <h3 class="result-title">{{ result.status }}</h3>
+    </div>
+    {% endif %}
+
+    {% if image_data %}
+    <div class="mt-4" style="text-align: center;">
+        <h4 style="margin-bottom: 10px;">Drawn Signature:</h4>
+        <img src="{{ image_data }}" alt="Drawn Signature" style="max-width: 100%; border: 1px solid var(--border-color); border-radius: var(--border-radius); background: white;">
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Plotly.js -->
+<script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+<!-- Three.js and A-Frame -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/js/controls/OrbitControls.js"></script>
+<script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+<script src="{{ url_for('static', filename='js/signature3d.js') }}"></script>
+<script src="{{ url_for('static', filename='js/signature3d_plotly.js') }}"></script>
+
+<script>
+    const canvas = document.getElementById('signature-pad');
+    const ctx = canvas.getContext('2d');
+    let isDrawing = false;
+    let lastX = 0;
+    let lastY = 0;
+
+    // Default line style
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    function getMousePos(canvas, evt) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+            x: (evt.clientX - rect.left) * (canvas.width / rect.width),
+            y: (evt.clientY - rect.top) * (canvas.height / rect.height)
+        };
+    }
+
+    function getTouchPos(canvas, evt) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+            x: (evt.touches[0].clientX - rect.left) * (canvas.width / rect.width),
+            y: (evt.touches[0].clientY - rect.top) * (canvas.height / rect.height)
+        };
+    }
+
+    function startPosition(e) {
+        if (e.target !== canvas) return;
+        isDrawing = true;
+        const pos = e.type.includes('touch') ? getTouchPos(canvas, e) : getMousePos(canvas, e);
+        lastX = pos.x;
+        lastY = pos.y;
+    }
+
+    function endPosition() {
+        isDrawing = false;
+        ctx.beginPath();
+    }
+
+    function draw(e) {
+        if (!isDrawing) return;
+        if (e.target === canvas) e.preventDefault(); 
+        
+        const pos = e.type.includes('touch') ? getTouchPos(canvas, e) : getMousePos(canvas, e);
+        
+        ctx.beginPath();
+        ctx.moveTo(lastX, lastY);
+        ctx.lineTo(pos.x, pos.y);
+        ctx.stroke();
+        
+        lastX = pos.x;
+        lastY = pos.y;
+    }
+
+    // Mouse events
+    canvas.addEventListener('mousedown', startPosition);
+    canvas.addEventListener('mouseup', endPosition);
+    canvas.addEventListener('mouseout', endPosition);
+    canvas.addEventListener('mousemove', draw);
+
+    // Touch events
+    canvas.addEventListener('touchstart', startPosition, { passive: false });
+    canvas.addEventListener('touchend', endPosition);
+    canvas.addEventListener('touchmove', draw, { passive: false });
+
+    // Clear function
+    document.getElementById('clearBtn').addEventListener('click', () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+    });
+
+    // Save and submit
+    document.getElementById('predictForm').addEventListener('submit', (e) => {
+        const dataURL = canvas.toDataURL('image/png');
+        document.getElementById('signature_image').value = dataURL;
+    });
+</script>
+{% endblock %}

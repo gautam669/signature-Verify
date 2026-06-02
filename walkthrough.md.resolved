@@ -1,0 +1,30 @@
+# Walkthrough - Advanced 3D Signature Analysis Upgrade
+
+I have transformed your signature verification application into a forensic-grade analysis tool. The app now features interactive 3D modeling and more precise comparison metrics.
+
+## Key Accomplishments
+
+### 1. Interactive 3D Forensic Modeling
+- Added a **3D Signature Analyzer** that converts 2D signatures into topographic 3D surfaces.
+- **Surface Intensity Plot:** Visualizes the "pressure" or darkness of strokes as peaks and valleys.
+- **Stroke Points Plot:** A 3D scatter plot highlighting high-intensity feature points.
+- **VR Controls:** Integrated "Rotate View" and "Reset View" buttons within the interactive plot for detailed 360° inspection.
+
+### 2. Advanced Comparison Logic
+- **Enhanced Preprocessing:** Integrated CLAHE (Contrast Limited Adaptive Histogram Equalization) and Gaussian blurring to normalize lighting and enhance stroke clarity.
+- **Refined Scoring:** Combined SSIM (Structural Similarity) and ORB (Feature Matching) into a refined "Match Probability" score.
+
+### 3. Modernized Workspace
+- **Static Assets:** Optimized file handling by moving all uploads to `static/uploads` and analysis plots to `static/plots`.
+- **Interactive UI:** Added a sleek analysis console to the verification page that loads forensic reports on-demand without refreshing the page.
+
+## How to Use
+1. Go to the **Verify** page and upload a test signature.
+2. Once the initial verification is done, scroll down to the **🔬 3D Signature Analyzer**.
+3. Click **Generate 3D Analysis** to build the interactive model.
+4. Use the on-screen buttons to animate the rotation or zoom in manually with your mouse.
+5. Click **Advanced Forensic Compare** to see a detailed similarity probability based on the updated forensic weights.
+
+---
+> [!TIP]
+> Use the "Rotate View" feature to spot subtle inconsistencies in stroke intensity that might be missed in 2D.
